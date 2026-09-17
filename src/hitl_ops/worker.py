@@ -11,6 +11,7 @@ instead of rolling the claim back and re-sending the same operation.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Any
 
@@ -27,6 +28,8 @@ from hitl_ops.domain.enums import IntentState
 from hitl_ops.domain.errors import DomainError, StateConflictError
 from hitl_ops.infrastructure.orm import ActionIntentORM, ExecutionORM
 from hitl_ops.infrastructure.repositories import PolicyBundleRepository
+
+logger = logging.getLogger(__name__)
 
 _EXECUTABLE_STATES = (IntentState.AUTO_APPROVED.value, IntentState.APPROVED.value)
 _TICK_LIMIT = 5
@@ -90,15 +93,21 @@ async def run_worker_tick(session_factory: Any, adapter: InfrastructureAdapter) 
 
     for execution_id in pending_unknowns:
         command_id = uuid.uuid4().hex
-        async with session_factory() as session, session.begin():
-            reconciliation = ReconciliationService(session, adapter)
-            try:
+        try:
+            async with session_factory() as session, session.begin():
+                reconciliation = ReconciliationService(session, adapter)
                 await reconciliation.reconcile(
                     execution_id=execution_id, worker_id="execution-worker", command_id=command_id
                 )
                 stats["reconciled"] += 1
-            except DomainError:
-                stats["skipped"] += 1
+        except DomainError:
+            stats["skipped"] += 1
+        except Exception:
+            # One poisoned execution must not abort the tick: everything after
+            # this loop (execution of other revisions, outbox publication)
+            # would be starved on every pass until it resolved itself.
+            logger.exception("reconciliation failed for execution %s", execution_id)
+            stats["skipped"] += 1
     return stats
 
 
