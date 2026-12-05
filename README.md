@@ -88,8 +88,9 @@ SUMMARY
 
 ## Quickstart
 
-Requires [`uv`](https://docs.astral.sh/uv/) and PostgreSQL 16 (local, or
-`docker run -d -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16`).
+Requires [`uv`](https://docs.astral.sh/uv/) and PostgreSQL 16. The credentials in
+`.env.example` (`hitl` / `hitl`, database `hitl_ops`, port 5432) match the `db`
+service in `compose.yaml`.
 
 ```bash
 cp .env.example .env
@@ -97,6 +98,7 @@ cp .env.example .env
 # Point DATABASE_URL at your Postgres (default: postgresql+asyncpg://hitl:hitl@localhost:5432/hitl_ops).
 set -a; . ./.env; set +a
 
+docker compose up -d db
 uv sync
 uv run alembic upgrade head
 uv run python -m hitl_ops.bootstrap                                    # demo roles and policy, once
@@ -128,12 +130,18 @@ All decision records: [`docs/architecture/decisions/`](docs/architecture/decisio
 
 ## Quality
 
+Against the same `db` service as the quickstart (the `hitl` user is a superuser,
+so the suite can create `hitl_ops_tests` on demand):
+
 ```bash
-uv run pytest -q          # 344 passed (integration, security and failure suites need TEST_DATABASE_URL)
+TEST_DATABASE_URL=postgresql+asyncpg://hitl:hitl@localhost:5432/hitl_ops_tests uv run pytest -q -rs
 uv run ruff format --check . && uv run ruff check . && uv run mypy
 ```
 
-Integration tests use their own database (`TEST_DATABASE_URL`), so running them never clears demo data.
+The tests use that dedicated database, so they never clear demo data. If tests are
+skipped with `PostgreSQL unavailable`, Postgres was not reachable at
+`TEST_DATABASE_URL` (the default is `postgresql+asyncpg://postgres@localhost:54329/hitl_ops_tests`,
+which nothing in this repo starts).
 
 ## Project layout
 
