@@ -115,6 +115,14 @@ with `uv run python -m hitl_ops.dev_tokens --actor approver-1` (this command is 
 `docker compose up --build` starts the full stack. It publishes ports `8000` and `5432`, so stop any
 local Postgres first.
 
+To check that stack, leave `IDENTITY_SHARED_SECRET` unset. The checker then uses the demo secret from
+`compose.yaml`:
+
+```bash
+docker compose up --build -d
+uv run python tools/e2e_check.py
+```
+
 ## Key engineering decisions
 
 | Decision | Why |

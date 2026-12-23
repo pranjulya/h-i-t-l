@@ -25,7 +25,8 @@ import httpx
 import jwt
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8000")
-SECRET = os.environ.get("IDENTITY_SHARED_SECRET", "learning-demo-identity-secret")
+# Same demo secret as compose.yaml, so the checker works right after `docker compose up`.
+SECRET = os.environ.get("IDENTITY_SHARED_SECRET", "learning-demo-identity-secret-32-bytes-minimum")
 ISSUER = "https://test-issuer.local"
 AUDIENCE = "hitl-ops"
 
