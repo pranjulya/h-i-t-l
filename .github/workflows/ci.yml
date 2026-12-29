@@ -104,3 +104,11 @@ jobs:
           docker compose logs
           exit 1
       - run: docker compose down
+
+  docs-check:
+    name: Documentation Consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Documentation Consistency
+        run: python3 scripts/check_docs.py
